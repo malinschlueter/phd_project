@@ -7,6 +7,9 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from numpy.ma import ids
 
+FIGURE_DIRECTORY = Path("~/Sciebo/ObsidianVault/figures/01_MDS/MDS1/analysis/sequence_similarity").expanduser()
+FIGURE_DIRECTORY.mkdir(parents=True, exist_ok=True)
+
 
 def csv_to_fasta(csv_file, fasta_file, id_column, sequence_column):
     csv_path = Path(csv_file)
@@ -65,7 +68,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
-def heatmap(ids, np_array):
+def heatmap(ids, np_array, name):
     n = len(ids)
     diag = np.eye(n, dtype=bool)
 
@@ -108,4 +111,4 @@ def heatmap(ids, np_array):
 
     ax.set_title("Sequence Similarity")
     fig.tight_layout()
-    fig.savefig("heatmap.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIGURE_DIRECTORY / f"{name}.png", dpi=300, bbox_inches="tight")
