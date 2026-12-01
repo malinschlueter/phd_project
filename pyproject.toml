@@ -9,6 +9,7 @@ dependencies = [
     "pandas",
     "numpy",
     "biopython",
+    "matplotlib",
 ]
 
 [tool.setuptools.packages.find]

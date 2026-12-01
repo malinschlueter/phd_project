@@ -3,6 +3,9 @@ from pathlib import Path
 import csv
 import numpy as np
 from Bio import SeqIO, Align
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+from numpy.ma import ids
 
 
 def csv_to_fasta(csv_file, fasta_file, id_column, sequence_column):
@@ -56,4 +59,53 @@ def sequence_alignment(fasta_file):
             s = aligner.score(records[i].seq, records[j].seq)
             sim[i, j] = sim[j, i] = s / np.sqrt(self_score[i] * self_score[j])
 
-    return sim
+    return sim, ids
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+
+def heatmap(ids, np_array):
+    n = len(ids)
+    diag = np.eye(n, dtype=bool)
+
+    off_diag = np_array[~diag]
+    vmin, vmax = off_diag.min(), off_diag.max()
+
+    # Negative = orange, 0 = white, positive = blue
+    cmap = LinearSegmentedColormap.from_list(
+    "similarity", ["#edf5ff", "#4589ff", "#001141"]
+)
+    cmap.set_bad("white")  # diagonal
+    norm = TwoSlopeNorm(vmin=vmin, vcenter=0, vmax=vmax)
+
+    fig, ax = plt.subplots(figsize=(n * 0.5, n * 0.5))
+    im = ax.imshow(np.ma.masked_where(diag, np_array), cmap=cmap, norm=norm)
+
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label("Similarity")
+    cbar.outline.set_visible(False)
+
+    ax.set_xticks(range(n), labels=ids, rotation=45, ha="right", rotation_mode="anchor")
+    ax.set_yticks(range(n), labels=ids)
+
+    # White lines between cells, no frame
+    ax.set_xticks(np.arange(-0.5, n), minor=True)
+    ax.set_yticks(np.arange(-0.5, n), minor=True)
+    ax.grid(which="minor", color="white", linewidth=1.5)
+    ax.tick_params(which="both", length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    # Dark text on light cells, white text on saturated cells
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                continue
+            value = np_array[i, j]
+            ax.text(j, i, f"{value:.2f}", ha="center", va="center",
+                    fontsize=7, color="white" if abs(value) > 0.3 else "#333333")
+
+    ax.set_title("Sequence Similarity")
+    fig.tight_layout()
+    fig.savefig("heatmap.png", dpi=300, bbox_inches="tight")

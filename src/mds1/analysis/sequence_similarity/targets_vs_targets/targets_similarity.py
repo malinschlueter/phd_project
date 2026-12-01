@@ -1,4 +1,5 @@
-from src.mds1.analysis.sequence_similarity.functions import csv_to_fasta, sequence_alignment
+from mds1.analysis.sequence_similarity.functions import csv_to_fasta, sequence_alignment, heatmap
+from toolbox.colors import COLOR_PALETTE_BLUE_GREY
 
 def main():
     csv_file = "src/mds1/analysis/sequence_similarity/targets_vs_targets/target_sequences.csv"
@@ -7,8 +8,8 @@ def main():
     sequence_column = "Sequence"
 
     csv_to_fasta(csv_file, fasta_file, id_column, sequence_column)
-    np_array = sequence_alignment(fasta_file)
-    print(np_array)
+    np_array, ids = sequence_alignment(fasta_file)
+    heatmap(ids, np_array)
 
 
 if __name__ == "__main__":
