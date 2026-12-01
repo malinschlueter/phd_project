@@ -1,8 +1,8 @@
-from src.mds1.preprocessing.sequence_similarity.functions import csv_to_fasta, sequence_alignment
+from src.mds1.analysis.sequence_similarity.functions import csv_to_fasta, sequence_alignment
 
 def main():
-    csv_file = "01_MDS/MDS1/preprocessing/data/target_sequences.csv"
-    fasta_file = "01_MDS/MDS1/preprocessing/sequence_similarity/targets_vs_targets/target_sequences.fasta"
+    csv_file = "src/mds1/analysis/sequence_similarity/targets_vs_targets/target_sequences.csv"
+    fasta_file = "src/mds1/analysis/sequence_similarity/targets_vs_targets/target_sequences.fasta"
     id_column = "Target"
     sequence_column = "Sequence"
 
