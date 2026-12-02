@@ -15,7 +15,7 @@ CD45,,Pacesa et al (2025); crystal structure reported
 PD1,WNPPTFSPALLVVTEGDNATFTCSFSNTSESFVLNWYRMSPSNQTDKLAAFPEDRSQPGQDCRFRVTQLPNGRDFHMSVVRARRNDSGTYLCGAISLAPKAQIKESLRAELRVTE,"Pacesa et al (2025); no crystal structure reported (human UniProt entry); UniProt ID Q15116, trimmed to 32-146"
 BetV1,"MGVFNYETETTSVIPAARLFKAFILDGDNLVPKVAPQAISSVENIEGNGGPGTIKKINFPEGFPFKYVKDRVDEVDHTNFKYNYSVIEGGPVGDTLEKISNEIKIVATPDGGCVLKISNKYHTKGDHEVKAEQVKASKEMGETLLRAVESYLLAHSDAYN",Pacesa et al (2025); no crystal structure reported; UniProt ID O23753 (no human UniProt entry available)
 CLDN1,,Pacesa et al (2025); no crystal structure reported (human UniProt entry); UniProt ID O95832
-PD-L1,,"Pacesa et al (2025); no crystal structure reported (human UniProt entry); UniProt ID Q9NZQ7, trimmed to 18-132"
-Sas6,,"Pacesa et al (2025); no crystal structure reported (human UniProt entry); UniProt ID Q6UVJ0, trimmed to 15-160"
+PD-L1,AFTVTVPKDLYVVEYGSNMTIECKFPVEKQLDLAALIVYWEMEDKNIIQFVHGEEDLKVQHSSYRQRARLLKDQLSLGNAALQITDVKLQDAGVYRCMISYGGADYKRITVKVNA,"Pacesa et al (2025); no crystal structure reported (human UniProt entry); UniProt ID Q9NZQ7, trimmed to 18-132"
+Sas6,KCKDCEERRVSIRMSIELQSVSNPVHRKDLVIRLTDDTDPFFLYNLVISEEDFQSLKFQQGLLVDFLAFPQKFIDLLQQCTQEHAKEIPRFLLQLVSPAAILDNSPAFLNVVETNPFKHLTHLSLKLLPGNDVEIKKFLAGCLKCS,"Pacesa et al (2025); no crystal structure reported (human UniProt entry); UniProt ID Q6UVJ0, trimmed to 15-160"
 LCN2,,Sgrignani et al (2025)
 EGFR,,Cotet et al (2025)
