@@ -2,10 +2,11 @@ import csv
 from pathlib import Path
 import csv
 import numpy as np
+import subprocess
+import pandas as pd
 from Bio import SeqIO, Align
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap
-from numpy.ma import ids
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 FIGURE_DIRECTORY = Path("~/Sciebo/ObsidianVault/figures/01_MDS/MDS1/analysis/sequence_similarity").expanduser()
 FIGURE_DIRECTORY.mkdir(parents=True, exist_ok=True)
@@ -64,13 +65,13 @@ def sequence_alignment(fasta_file):
 
     return sim, ids
 
-import numpy as np
-import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 def heatmap(ids, np_array, name):
     n = len(ids)
     diag = np.eye(n, dtype=bool)
+
+    # takes similarity matrix and ids from sequence_alignment as input
+    # creates a heatmap of the similarity matrix
 
     off_diag = np_array[~diag]
     vmin, vmax = off_diag.min(), off_diag.max()
@@ -112,3 +113,45 @@ def heatmap(ids, np_array, name):
     ax.set_title("Sequence Similarity")
     fig.tight_layout()
     fig.savefig(FIGURE_DIRECTORY / f"{name}.png", dpi=300, bbox_inches="tight")
+
+def mmseqs2_alignment(fasta_file, output_dir):
+    fasta = Path(fasta_file)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    out_prefix = Path(f"{output_dir}/mmseqs_out/result")
+    tmp_dir = Path(f"{output_dir}/mmseqs_out/tmp")
+    out_prefix.parent.mkdir(exist_ok=True)
+
+    cmd = [
+    "mmseqs", "easy-cluster",
+    str(fasta), str(out_prefix), str(tmp_dir),
+    "--min-seq-id", "0.3",
+    "-c", "0.8",
+    "--cov-mode", "0",
+    ] 
+
+    subprocess.run(cmd, check=True)  
+
+    # Results are stored in out_prefix, including a cluster.tsv file
+    clusters = pd.read_csv(
+        f"{out_prefix}_cluster.tsv", sep="\t",
+        header=None, names=["cluster", "seq"],
+    )
+
+    n_seqs = len(list(SeqIO.parse(fasta, "fasta")))
+    n_cluster = clusters["cluster"].nunique()
+    redundant_clusters = (
+        clusters.groupby("cluster")["seq"]
+        .apply(list)
+        .loc[lambda members: members.map(len) > 1]
+    )
+
+    with open(output_dir / "mmseqs2_summary.txt", "w") as f:
+        f.write(f"Number of sequences: {n_seqs}\n")
+        f.write(f"Number of clusters: {n_cluster}\n")
+        f.write("Redundant clusters:\n")
+        for cluster_id, members in redundant_clusters.items():
+            f.write(f"Cluster {cluster_id}: {len(members)} sequences\n")
+            for member in members:
+                f.write(f"  - {member}\n")

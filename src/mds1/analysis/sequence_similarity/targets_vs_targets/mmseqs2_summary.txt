@@ -1,0 +1,6 @@
+Number of sequences: 20
+Number of clusters: 19
+Redundant clusters:
+Cluster HER2: 2 sequences
+  - HER2
+  - EGFR
