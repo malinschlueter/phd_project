@@ -4,5 +4,5 @@ __pycache__/
 *.pdb
 *.egg-info/
 src/mds1/analysis/sequence_similarity/targets_vs_targets/mmseqs_out
-.txt
-.fasta
+*.txt
+*.fasta
