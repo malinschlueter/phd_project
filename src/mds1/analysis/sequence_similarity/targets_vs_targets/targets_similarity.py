@@ -2,15 +2,19 @@ from mds1.analysis.sequence_similarity.functions import csv_to_fasta, sequence_a
 
 def main():
     output_dir = "src/mds1/analysis/sequence_similarity/targets_vs_targets"
-    csv_file = f"{output_dir}/target_sequences.csv"
-    fasta_file = f"{output_dir}/target_sequences.fasta"
     id_column = "Target"
     sequence_column = "Sequence"
+    
+    name_input_file = ["target_sequences_trimmed",]
+    for name in name_input_file:
+        
+        csv_file = f"{output_dir}/{name}.csv"
+        fasta_file = f"{output_dir}/{name}.fasta"
 
-    csv_to_fasta(csv_file, fasta_file, id_column, sequence_column)
-    np_array, ids = sequence_alignment(fasta_file)
-    heatmap(ids, np_array, "targets_vs_targets_similarity_heatmap")
-    mmseqs2_alignment(fasta_file, output_dir)
+        csv_to_fasta(csv_file, fasta_file, id_column, sequence_column)
+        np_array, ids = sequence_alignment(fasta_file)
+        heatmap(ids, np_array, f"targets_vs_targets_similarity_heatmap_{name}")
+        mmseqs2_alignment(fasta_file, output_dir)
 
 
 if __name__ == "__main__":
