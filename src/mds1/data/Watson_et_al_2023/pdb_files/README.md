@@ -1,0 +1,1 @@
+These pdb files are the result of the alphafold2 prediction performed by Watson et al (2023). Data for the output of RfDiffusion is also available.
