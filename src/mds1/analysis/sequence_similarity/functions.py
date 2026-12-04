@@ -12,9 +12,9 @@ FIGURE_DIRECTORY = Path("~/Sciebo/ObsidianVault/figures/01_MDS/MDS1/analysis/seq
 FIGURE_DIRECTORY.mkdir(parents=True, exist_ok=True)
 
 
-def csv_to_fasta(csv_file, fasta_file, id_column, sequence_column):
-    csv_path = Path(csv_file)
-    fasta_path = Path(fasta_file)
+def csv_to_fasta(csv_file, fasta_file, id_column, sequence_column, output_dir):
+    csv_path = Path(f"{output_dir}/{csv_file}")
+    fasta_path = Path(f"{output_dir}/{fasta_file}")
 
     with csv_path.open("r", newline="", encoding="utf-8") as source:
         reader = csv.DictReader(source)
@@ -38,12 +38,12 @@ def csv_to_fasta(csv_file, fasta_file, id_column, sequence_column):
                 output.write(f">{target}\n")
                 output.write(f"{sequence}\n")
 
-def sequence_alignment(fasta_file):
+def sequence_alignment(fasta_file, output_dir):
 
     # takes a fasta file as input
     # returns a similarity matrix
 
-    records = list(SeqIO.parse(fasta_file, "fasta"))
+    records = list(SeqIO.parse(f"{output_dir}/{fasta_file}", "fasta"))
     n = len(records)
     ids = [r.id for r in records]
 
@@ -115,7 +115,7 @@ def heatmap(ids, np_array, name):
     fig.savefig(FIGURE_DIRECTORY / f"{name}.png", dpi=300, bbox_inches="tight")
 
 def mmseqs2_alignment(fasta_file, output_dir):
-    fasta = Path(fasta_file)
+    fasta = Path(f"{output_dir}/{fasta_file}")
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -147,7 +147,7 @@ def mmseqs2_alignment(fasta_file, output_dir):
         .loc[lambda members: members.map(len) > 1]
     )
 
-    with open(output_dir / "mmseqs2_summary.txt", "w") as f:
+    with open(f"{output_dir}/mmseqs2_summary_{fasta_file}.txt", "w") as f:
         f.write(f"Number of sequences: {n_seqs}\n")
         f.write(f"Number of clusters: {n_cluster}\n")
         f.write("Redundant clusters:\n")

@@ -5,14 +5,14 @@ def main():
     id_column = "Target"
     sequence_column = "Sequence"
     
-    name_input_file = ["target_sequences_trimmed",]
+    name_input_file = ["target_sequences_trimmed", "target_sequences"]
     for name in name_input_file:
         
-        csv_file = f"{output_dir}/{name}.csv"
-        fasta_file = f"{output_dir}/{name}.fasta"
+        csv_file = f"{name}.csv"
+        fasta_file = f"{name}.fasta"
 
-        csv_to_fasta(csv_file, fasta_file, id_column, sequence_column)
-        np_array, ids = sequence_alignment(fasta_file)
+        csv_to_fasta(csv_file, fasta_file, id_column, sequence_column, output_dir)
+        np_array, ids = sequence_alignment(fasta_file, output_dir)
         heatmap(ids, np_array, f"targets_vs_targets_similarity_heatmap_{name}")
         mmseqs2_alignment(fasta_file, output_dir)
 
