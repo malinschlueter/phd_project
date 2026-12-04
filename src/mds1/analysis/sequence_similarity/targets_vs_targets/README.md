@@ -1,0 +1,2 @@
+#### Important distinction to make
+The **target_sequence_trimmed.csv** includes the sequences as they were used by the authors to create the binder designs. These were often (at least in the case of Pacesa et al (2025)) modified, especially by trimming. For others (like Watson et al (2023)) structures from the PDB were used as templates. These often do not include the full amino acid sequence. Therefor a second document (**target_sequences.csv**) was created. This includes all targets as well as their sequence, extracted from Uniprot.
