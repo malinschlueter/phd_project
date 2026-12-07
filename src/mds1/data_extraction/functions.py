@@ -1,5 +1,6 @@
 from mds1.data_extraction.constants import FULL_TARGET_SEQUENCES, TRIMMED_TARGET_SEQUENCES
 import csv
+import os
 import re
 import pandas as pd
 
@@ -22,6 +23,8 @@ def normalize_target_name(target_name):
     return target_name
 
 def normalize_data(df: pd.DataFrame, source: str, column_design_name: str, column_design_sequence: str, column_target_name: str, column_binding: str) -> pd.DataFrame:
+    
+    # this script only works with per target files as input (one data frame per target)
 
     with open (FULL_TARGET_SEQUENCES, "r") as file:
         full_target_sequences = {row["Target"]: row["Sequence"] for row in csv.DictReader(file)}
@@ -53,4 +56,86 @@ def normalize_data(df: pd.DataFrame, source: str, column_design_name: str, colum
   
 
 def df_to_csv(df: pd.DataFrame, output_file: str):
-    df.to_csv(output_file, index=False)
+    df.to_csv(output_file, index=False, mode="a")
+
+
+
+def analyze_data(df: pd.DataFrame,):
+    
+    # this script only works with per target files as input (one data frame per target)
+
+    binding = df["binder"]
+
+    summary = {
+    "total_entries": len(df),
+    "binder_count": binding.eq("true").sum(),
+    "non_binder_count": binding.eq("false").sum(),
+    "no_binding_info_count": binding.eq("").sum() + binding.isna().sum(),
+    "mean_design_length": df["design_length"].mean(),
+    "mean_target_full_length": df["target_length_full"].mean(),
+    "mean_target_trimmed_length": df["target_length_trimmed"].mean(),
+    }
+    known_binding_count = (summary["binder_count"] + summary["non_binder_count"])
+
+    summary["known_binding_count"] = known_binding_count
+    summary["binder_percentage"] = (
+        100 * summary["binder_count"] / known_binding_count
+        if known_binding_count > 0
+        else 0
+    )
+    summary["non_binder_percentage"] = (
+            100 * summary["non_binder_count"] / known_binding_count
+            if known_binding_count > 0
+            else 0
+        )
+    return pd.DataFrame([summary])
+
+def delete_file_if_exists(file_path):
+    if os.path.exists(file_path):
+        os.remove(file_path)
+        print(f"Deleted: {file_path}")
+
+def write_summary_to_txt(final_analysis_csv_file, final_summary_txt_file):
+
+    with open(final_summary_txt_file, "w") as f:
+        with open(final_analysis_csv_file, "r") as f:
+            reader = csv.reader(f)
+            next(reader)  # Skip the header
+            rows = list(reader)
+
+            total_entries = len(rows)
+            binder_count = sum(1 for row in rows if row[1] == "true")
+            non_binder_count = sum(1 for row in rows if row[2] == "true")
+
+            binder_count = [float(row[1]) for row in rows]
+            average_binder_length = round(sum(no_binding_info_count) / total_entries, 2) if length_designs else 0
+                        
+
+            no_binding_info_count = [float(row[3]) for row in rows]
+            average_binder_length = round(sum(no_binding_info_count) / total_entries, 2) if length_designs else 0
+            
+            f.write(f"Total entries: {total_entries}\n")
+            f.write(f"No information on binding: {no_binding_info_count}\n")
+            f.write(f"Binder count: {binder_count}\n")
+            f.write(f"Non-binder count: {non_binder_count}\n")
+
+            binder_percentage = round((binder_count / (total_entries - no_binding_info_count)) * 100 if total_entries > 0 else 0, 0)
+            non_binder_percentage = round((non_binder_count / (total_entries - no_binding_info_count)) * 100 if total_entries > 0 else 0, 0)
+                        
+            f.write(f"Binder percentage: {binder_percentage}%\n")
+            f.write(f"Non-binder percentage: {non_binder_percentage}%\n")
+
+            length_designs = [float(row[4]) for row in rows if row["binder"] != ""]
+            average_binder_length = round(sum(length_designs) / len(length_designs), 2) if length_designs else 0
+            
+            f.write(f"Average binder length: {average_binder_length}\n")
+
+            length_targets_full = [float(row[5]) for row in rows if row["binder"] != ""]
+            average_target_full_length = round(sum(length_targets_full) / len(length_targets_full), 2) if length_targets_full else 0
+            
+            f.write(f"Average target full length: {average_target_full_length}\n")
+
+            length_targets_trimmed = [float(row[6]) for row in rows if row["binder"] != ""]
+            average_target_trimmed_length = round(sum(length_targets_trimmed) / len(length_targets_trimmed), 2) if length_targets_trimmed else 0
+            
+            f.write(f"Average target trimmed length: {average_target_trimmed_length}\n")
