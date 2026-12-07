@@ -7,9 +7,10 @@ def main():
     
     name_input_file = ["target_sequences_trimmed", "target_sequences"]
     for name in name_input_file:
-        
-        csv_file = f"{name}.csv"
-        fasta_file = f"{name}.fasta"
+
+        data_folder = "src/mds1/data/targets/"
+        csv_file = data_folder + f"{name}.csv"
+        fasta_file = data_folder + f"{name}.fasta"
 
         csv_to_fasta(csv_file, fasta_file, id_column, sequence_column, output_dir)
         np_array, ids = sequence_alignment(fasta_file, output_dir)
