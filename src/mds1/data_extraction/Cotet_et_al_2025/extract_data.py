@@ -27,7 +27,7 @@ data_cotet = extract_from_cotet_et_al_2025(csv_file_cotet)
 # Overath et al (2025) provides the distinction between binders and non-binders
 df = combine_data(data_cotet, data_overath)
 
-
+# write data for all targets to a single csv file (multiple rows per target)
 normalized_df = normalize_data(
     df = df, 
     source = "Cotet_et_al_2025",
@@ -37,6 +37,7 @@ normalized_df = normalize_data(
     column_binding = "binder"
     )
 
+# analyze data per target (one row per target) and write to a separate csv file
 analysis = analyze_data(normalized_df)
 
 df_to_csv(normalized_df, final_data_csv_file)
