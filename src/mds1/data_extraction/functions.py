@@ -5,12 +5,16 @@ import re
 import pandas as pd
 
 def normalize_binding_data(binding):
-    if pd.isna(binding) or binding == "":
-        return "unknown"
+    try: 
+        binding = str(int(binding))
+    except: 
+        binding = str(binding)    
     if str(binding).strip() in {"1", "true"}:
         return "true"
-    if str(binding).strip() in {"0", "false"}:
+    elif str(binding).strip() in {"0", "false"}:
         return "false"
+    else:
+        return "unknown"
 
     return str(binding).lower()
 
@@ -22,7 +26,7 @@ def normalize_target_name(target_name):
     target_name = re.sub(r"[^a-z0-9]", "", target_name)
     return target_name
 
-def normalize_data(df: pd.DataFrame, source: str, column_design_name: str, column_design_sequence: str, column_target_name: str, column_binding: str) -> pd.DataFrame:
+def normalize_data(df: pd.DataFrame, source: str, column_design_name: str, column_design_sequence: str, column_target_name: str, column_binding: str, target = None) -> pd.DataFrame:
     
     # this script only works with per target files as input (one data frame per target)
 
@@ -34,16 +38,24 @@ def normalize_data(df: pd.DataFrame, source: str, column_design_name: str, colum
     normalized_rows = []
 
     for _, row in df.iterrows():
-        design_sequence = row.get(column_design_sequence, "")
-        target_sequence_full = full_target_sequences.get(row.get(column_target_name, ""), "")
-        target_sequence_trimmed = trimmed_target_sequences.get(row.get(column_target_name, ""), "")
+        if column_design_sequence in df.columns:
+            design_sequence = row[column_design_sequence]
+        else:
+            design_sequence = ""
+
+        if column_target_name in df.columns:
+            target_name = row[column_target_name]
+        else:
+            target_name = target
+        target_sequence_full = full_target_sequences.get(target_name, "")
+        target_sequence_trimmed = trimmed_target_sequences.get(target_name, "")
         binding = normalize_binding_data(row.get(column_binding, ""))
 
         normalized_rows.append({
             "source": source,
             "design_name": row.get(column_design_name, ""),
             "design_sequence": design_sequence,
-            "target_name": normalize_target_name(row.get(column_target_name, "")),
+            "target_name": normalize_target_name(target_name),
             "target_sequence_full": target_sequence_full,
             "target_sequence_trimmed": target_sequence_trimmed,
             "design_length": len(design_sequence),
@@ -61,31 +73,39 @@ def df_to_csv(df: pd.DataFrame, output_file: str):
 
 
 def analyze_data(df: pd.DataFrame,):
-    
-    # this script only works with per target files as input (one data frame per target)
 
-    binding = df["binder"]
+    summaries = []
 
-    summary = {
-    "total_entries": len(df),
-    "binder_count": binding.eq("true").sum(),
-    "non_binder_count": binding.eq("false").sum(),
-    "no_binding_info_count": binding.eq("").sum() + binding.isna().sum(),
-    "mean_design_length": round(df["design_length"].mean(), 0),
-    "mean_target_full_length": round(df["target_length_full"].mean(), 0),
-    "mean_target_trimmed_length": round(df["target_length_trimmed"].mean(), 0),
-    }
-    known_binding_count = (summary["binder_count"] + summary["non_binder_count"])
+    for target in df["target_name"].unique():
+        target_df = df[df["target_name"] == target]
+        binding = target_df["binder"]
 
-    summary["binder_percentage"] = f"{round(
-        100 * summary["binder_count"] / known_binding_count
-        if known_binding_count > 0
-        else 0, 0)} %"
-    summary["non_binder_percentage"] = f"{round(
-            100 * summary["non_binder_count"] / known_binding_count
-            if known_binding_count > 0
-            else 0, 0)} %"
-    return pd.DataFrame([summary])
+        binder_count = binding.eq("true").sum()
+        non_binder_count = binding.eq("false").sum()
+        known_binding_count = binder_count + non_binder_count
+
+        summaries.append({
+            "target": target,
+            "total_entries": len(target_df),
+            "binder_count": binder_count,
+            "non_binder_count": non_binder_count,
+            "no_binding_info_count": (binding.eq("unknown").sum() + binding.isna().sum()),
+            "mean_design_length": round(target_df["design_length"].mean(), 0),
+            "target_full_length": round(target_df["target_length_full"].mean(), 0),
+            "target_trimmed_length": round(target_df["target_length_trimmed"].mean(), 0),
+            "binder_percentage": (
+                f"{round(100 * binder_count / known_binding_count, 0)} %"
+                if known_binding_count
+                else "0 %"
+            ),
+            "non_binder_percentage": (
+                f"{round(100 * non_binder_count / known_binding_count, 0)} %"
+                if known_binding_count
+                else "0 %"
+            ),
+        })
+
+    return pd.DataFrame(summaries)
 
 def delete_file_if_exists(file_path):
     if os.path.exists(file_path):
