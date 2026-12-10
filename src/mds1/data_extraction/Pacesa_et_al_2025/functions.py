@@ -1,4 +1,5 @@
 from mds1.data_extraction.constants import TRIMMED_TARGET_SEQUENCES
+from mds1.data_extraction.functions import normalize_target_name
 import csv
 import re
 
@@ -21,6 +22,6 @@ def add_cbago_target_sequence_trimmed(df):
 
                 df.at[index, "target_sequence_trimmed"] = trimmed_target_sequences.get(target, "")
                 df.at[index, "target_length_trimmed"] = len(df.at[index, "target_sequence_trimmed"])
-                df.at[index, "target_name"] = target 
+                df.at[index, "target_name"] = normalize_target_name(target)
 
     return df
