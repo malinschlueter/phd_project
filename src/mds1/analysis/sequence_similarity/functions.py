@@ -1,93 +1,122 @@
-import csv
 from pathlib import Path
-import csv
 import numpy as np
 import subprocess
 import pandas as pd
 from Bio import SeqIO, Align
 import matplotlib.pyplot as plt
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.colors import LinearSegmentedColormap
 
 FIGURE_DIRECTORY = Path("~/Sciebo/ObsidianVault/figures/01_MDS/MDS1/analysis/sequence_similarity").expanduser()
 FIGURE_DIRECTORY.mkdir(parents=True, exist_ok=True)
 
+# Settings 
+GAP_OPEN = -10
+GAP_EXTEND = -0.5
+SUBSTITUTION_MATRICES = "BLOSUM62"
 
-def csv_to_fasta(csv_file, fasta_file, id_column, sequence_column, output_dir):
-    csv_path = Path(f"{output_dir}/{csv_file}")
-    fasta_path = Path(f"{output_dir}/{fasta_file}")
 
-    with csv_path.open("r", newline="", encoding="utf-8") as source:
-        reader = csv.DictReader(source)
 
-        if not {id_column, sequence_column}.issubset(reader.fieldnames or []):
-            raise ValueError(
-                'CSV must contain "Target" and "Sequence" columns'
-            )
 
-        with fasta_path.open("w", encoding="utf-8") as output:
-            for row in reader:
-                target = row[id_column].strip()
-                sequence = row[sequence_column].strip()
+def dataframe_to_fasta(df: pd.DataFrame, fasta_file: str | Path, id_column: str, sequence_column: str,) -> None:
+    fasta_path = Path(fasta_file)
+    fasta_path.parent.mkdir(parents=True, exist_ok=True)
 
-                if not target:
-                    raise ValueError("A row has an empty Target value")
+    missing_columns = {id_column, sequence_column} - set(df.columns)
+    if missing_columns:
+        raise ValueError(
+            f"Missing columns: {', '.join(sorted(missing_columns))}"
+        )
 
-                if not sequence:
-                    raise ValueError("A row has an empty Sequence value")
+    with fasta_path.open("w", encoding="utf-8") as output:
+        for _, row in df.iterrows():
+            target = str(row[id_column]).strip()
+            sequence = str(row[sequence_column]).strip()
 
-                output.write(f">{target}\n")
-                output.write(f"{sequence}\n")
+            if not target or target.lower() == "nan":
+                raise ValueError("A row has an empty ID value")
 
-def sequence_alignment(fasta_file, output_dir):
+            if not sequence or sequence.lower() == "nan":
+                raise ValueError("A row has an empty sequence value")
+
+            output.write(f">{target}\n")
+            output.write(f"{sequence}\n")
+
+
+def pairwise_identity(seq_a, seq_b, aligner, denominator="alignment"):
+    # Fraction of identical aligned residues in the best-scoring global alignment.
+    # denominator: "alignment" (alignment length incl. gaps),
+    #              "shorter" (length of the shorter sequence),
+    #              "longer" (length of the longer sequence)
+    alignment = aligner.align(seq_a, seq_b)[0]
+    identities = alignment.counts().identities
+
+    if denominator == "alignment":
+        length = alignment.shape[1]
+    elif denominator == "shorter":
+        length = min(len(seq_a), len(seq_b))
+    elif denominator == "longer":
+        length = max(len(seq_a), len(seq_b))
+    else:
+        raise ValueError("denominator must be 'alignment', 'shorter' or 'longer'")
+
+    return identities / length
+
+
+def sequence_alignment(fasta_file, denominator="alignment"):
 
     # takes a fasta file as input
-    # returns a similarity matrix
+    # returns a pairwise sequence identity matrix (0 to 1) and the sequence ids
 
-    records = list(SeqIO.parse(f"{output_dir}/{fasta_file}", "fasta"))
+    records = list(SeqIO.parse(fasta_file, "fasta"))
     n = len(records)
     ids = [r.id for r in records]
 
     aligner = Align.PairwiseAligner()
-    aligner.mode = "global"  # or "global"
+    aligner.mode = "global"
 
     # --- Protein settings ---
-    aligner.substitution_matrix = Align.substitution_matrices.load("BLOSUM62")
+    aligner.substitution_matrix = Align.substitution_matrices.load(SUBSTITUTION_MATRICES)
+    aligner.open_gap_score = GAP_OPEN
+    aligner.extend_gap_score = GAP_EXTEND
 
-    # Self-scores (the maximum achievable for each sequence)
-    self_score = [aligner.score(r.seq, r.seq) for r in records]
-
-    sim = np.zeros((n, n))
+    sim = np.eye(n)
     for i in range(n):
-        sim[i, i] = 1.0
         for j in range(i + 1, n):
-            s = aligner.score(records[i].seq, records[j].seq)
-            sim[i, j] = sim[j, i] = s / np.sqrt(self_score[i] * self_score[j])
+            sim[i, j] = sim[j, i] = pairwise_identity(
+                records[i].seq, records[j].seq, aligner, denominator=denominator
+            )
 
     return sim, ids
 
 
-def heatmap(ids, np_array, name):
+def heatmap(ids, np_array, name, vmin=0.0, vmax=1.0):
     n = len(ids)
     diag = np.eye(n, dtype=bool)
 
-    # takes similarity matrix and ids from sequence_alignment as input
-    # creates a heatmap of the similarity matrix
+    # takes identity matrix and ids from sequence_alignment as input
+    # creates a heatmap of the identity matrix
+    # vmin/vmax: color limits, identical for all targets by default (0 to 1);
+    # pass None to take the limits from this matrix instead
 
     off_diag = np_array[~diag]
-    vmin, vmax = off_diag.min(), off_diag.max()
+    data_max = float(np.max(off_diag))
+    vmin = float(np.min(off_diag)) if vmin is None else vmin
+    vmax = data_max if vmax is None else vmax
 
-    # Negative = orange, 0 = white, positive = blue
+    norm = plt.Normalize(vmin=vmin, vmax=vmax)
+
     cmap = LinearSegmentedColormap.from_list(
-    "similarity", ["#edf5ff", "#4589ff", "#001141"]
-)
+        "similarity", ["#edf5ff", "#4589ff", "#001141"]
+    )
     cmap.set_bad("white")  # diagonal
-    norm = TwoSlopeNorm(vmin=vmin, vcenter=0, vmax=vmax)
 
     fig, ax = plt.subplots(figsize=(n * 0.5, n * 0.5))
     im = ax.imshow(np.ma.masked_where(diag, np_array), cmap=cmap, norm=norm)
 
-    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label("Similarity")
+    # Arrow on the colorbar only if values above vmax are actually clipped
+    extend = "max" if data_max > vmax else "neither"
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04, extend=extend)
+    cbar.set_label("Sequence identity")
     cbar.outline.set_visible(False)
 
     ax.set_xticks(range(n), labels=ids, rotation=45, ha="right", rotation_mode="anchor")
@@ -101,21 +130,23 @@ def heatmap(ids, np_array, name):
     for spine in ax.spines.values():
         spine.set_visible(False)
 
-    # Dark text on light cells, white text on saturated cells
+    # Dark text on light cells, white text on dark cells (based on the shared scale)
     for i in range(n):
         for j in range(n):
             if i == j:
                 continue
             value = np_array[i, j]
             ax.text(j, i, f"{value:.2f}", ha="center", va="center",
-                    fontsize=7, color="white" if abs(value) > 0.3 else "#333333")
+                    fontsize=7, color="white" if norm(value) > 0.5 else "#333333")
 
-    ax.set_title("Sequence Similarity")
+    ax.set_title("Sequence Identity")
     fig.tight_layout()
     fig.savefig(FIGURE_DIRECTORY / f"{name}.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
 
-def mmseqs2_alignment(fasta_file, output_dir):
-    fasta = Path(f"{output_dir}/{fasta_file}")
+
+def mmseqs2_alignment(fasta_file, fasta_name, output_dir, min_seq_id, alignment_coverage, cov_mode):
+    fasta = Path(fasta_file)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -126,9 +157,9 @@ def mmseqs2_alignment(fasta_file, output_dir):
     cmd = [
     "mmseqs", "easy-cluster",
     str(fasta), str(out_prefix), str(tmp_dir),
-    "--min-seq-id", "0.3",
-    "-c", "0.8",
-    "--cov-mode", "0",
+    "--min-seq-id", min_seq_id,
+    "-c", alignment_coverage,
+    "--cov-mode", cov_mode,
     ] 
 
     subprocess.run(cmd, check=True)  
@@ -147,7 +178,7 @@ def mmseqs2_alignment(fasta_file, output_dir):
         .loc[lambda members: members.map(len) > 1]
     )
 
-    with open(f"{output_dir}/mmseqs2_summary_{fasta_file}.txt", "w") as f:
+    with open(f"{output_dir}/mmseqs2_summary_{fasta_name}_{min_seq_id}_{alignment_coverage}_{cov_mode}.txt", "w") as f:
         f.write(f"Number of sequences: {n_seqs}\n")
         f.write(f"Number of clusters: {n_cluster}\n")
         f.write("Redundant clusters:\n")

@@ -1,22 +1,40 @@
-from mds1.analysis.sequence_similarity.functions import csv_to_fasta, sequence_alignment, heatmap, mmseqs2_alignment
+from mds1.analysis.sequence_similarity.functions import sequence_alignment, heatmap, mmseqs2_alignment, dataframe_to_fasta
+from mds1.data.constants import SOURCES
+import pandas as pd
+import numpy as np
 
 def main():
-    output_dir = "src/mds1/analysis/sequence_similarity/targets_vs_targets"
+    output_dir = "src/mds1/analysis/sequence_similarity/targets_vs_targets/output/"
     id_column = "Target"
     sequence_column = "Sequence"
-    
+    data_folder = "src/mds1/data/targets/"
+
+    # Pass 1: compute all similarity matrices
+    results = {}
     name_input_file = ["target_sequences_trimmed", "target_sequences"]
+
     for name in name_input_file:
 
-        data_folder = "src/mds1/data/targets/"
         csv_file = data_folder + f"{name}.csv"
-        fasta_file = data_folder + f"{name}.fasta"
+        fasta_file = data_folder + name + ".fasta"
 
-        csv_to_fasta(csv_file, fasta_file, id_column, sequence_column, output_dir)
-        np_array, ids = sequence_alignment(fasta_file, output_dir)
-        heatmap(ids, np_array, f"targets_vs_targets_similarity_heatmap_{name}")
-        mmseqs2_alignment(fasta_file, output_dir)
+        df = pd.read_csv(csv_file)
+        dataframe_to_fasta(df, fasta_file, id_column, sequence_column)
+        results[name] = sequence_alignment(fasta_file) 
 
+    # Global color range across all targets (off-diagonal only)
+    all_off_diag = np.concatenate([sim[~np.eye(len(ids), dtype=bool)] for sim, ids in results.values()])
+    vmin, vmax = float(all_off_diag.min()), float(all_off_diag.max())
+
+    # Pass 2: plot and cluster
+
+    min_seq_id = "0.3"
+    alignment_coverage = "0.8"
+    cov_mode = "1"
+    for name, (sim, ids) in results.items():
+        fasta_file = data_folder + name + ".fasta"
+        heatmap(ids, sim, f"similarity_heatmap_{name}", vmin=vmin, vmax=vmax)
+        mmseqs2_alignment(fasta_file, name, output_dir, min_seq_id, alignment_coverage, cov_mode)
 
 if __name__ == "__main__":
     main()
