@@ -1,6 +1,7 @@
 import pandas as pd
 from mds1.data_extraction.functions import delete_file_if_exists, normalize_data, df_to_csv, analyze_data
 from mds1.data_extraction.Watson_et_al_2023.constants import TARGETS
+from mds1.data_extraction.Watson_et_al_2023.functions import add_design_sequences
 
 data_folder = "src/mds1/data/Watson_et_al_2023/"
 csv_file_cotet = data_folder + "all_submissions.csv"
@@ -31,8 +32,11 @@ for target in TARGETS:
         )
     normalized_data.append(normalized_df)
 
-# analyze data per target (one row per target) and write to a separate csv file
-#analysis = analyze_data(normalized_df)
+normalized_df = pd.concat(normalized_data)
+normalized_df = add_design_sequences(normalized_df)
 
-df_to_csv(pd.concat(normalized_data), final_data_csv_file)
-#df_to_csv(analysis, final_analysis_csv_file)
+# analyze data per target (one row per target) and write to a separate csv file
+analysis = analyze_data(normalized_df)
+
+df_to_csv(normalized_df, final_data_csv_file)
+df_to_csv(analysis, final_analysis_csv_file)
