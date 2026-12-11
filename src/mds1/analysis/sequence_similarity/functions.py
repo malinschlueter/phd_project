@@ -45,21 +45,25 @@ def dataframe_to_fasta(df: pd.DataFrame, fasta_file: str | Path, id_column: str,
 def pairwise_identity(seq_a, seq_b, aligner, denominator="alignment"):
     # Fraction of identical aligned residues in the best-scoring global alignment.
     # denominator: "alignment" (alignment length incl. gaps),
-    #              "shorter" (length of the shorter sequence),
-    #              "longer" (length of the longer sequence)
+    #              "paired"    (columns with a residue on both sides, gap columns excluded),
+    #              "shorter"   (length of the shorter sequence),
+    #              "longer"    (length of the longer sequence)
     alignment = aligner.align(seq_a, seq_b)[0]
-    identities = alignment.counts().identities
-
+    counts = alignment.counts()
+    identities = counts.identities
+ 
     if denominator == "alignment":
         length = alignment.shape[1]
+    elif denominator == "paired":
+        length = counts.identities + counts.mismatches
     elif denominator == "shorter":
         length = min(len(seq_a), len(seq_b))
     elif denominator == "longer":
         length = max(len(seq_a), len(seq_b))
     else:
-        raise ValueError("denominator must be 'alignment', 'shorter' or 'longer'")
-
-    return identities / length
+        raise ValueError("denominator must be 'alignment', 'paired', 'shorter' or 'longer'")
+ 
+    return identities / length if length else 0.0
 
 
 def sequence_alignment(fasta_file, denominator="alignment"):
@@ -89,7 +93,7 @@ def sequence_alignment(fasta_file, denominator="alignment"):
     return sim, ids
 
 
-def heatmap(ids, np_array, name, vmin=0.0, vmax=1.0):
+def heatmap(ids, np_array, name, vmin=0.0, vmax=1.0, denominator="alignment"):
     n = len(ids)
     diag = np.eye(n, dtype=bool)
 
@@ -141,7 +145,7 @@ def heatmap(ids, np_array, name, vmin=0.0, vmax=1.0):
 
     ax.set_title("Sequence Identity")
     fig.tight_layout()
-    fig.savefig(FIGURE_DIRECTORY / f"{name}.png", dpi=300, bbox_inches="tight")
+    fig.savefig(FIGURE_DIRECTORY / f"{name}_{denominator}.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
