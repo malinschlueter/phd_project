@@ -6,3 +6,5 @@ __pycache__/
 *.txt
 *.fasta
 *.csv
+src/mds1/analysis/sequence_similarity/design_vs_design/output
+src/mds1/analysis/sequence_similarity/targets_vs_targets/output
