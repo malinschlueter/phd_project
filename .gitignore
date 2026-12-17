@@ -9,3 +9,5 @@ __pycache__/
 src/mds1/analysis/sequence_similarity/design_vs_design/output
 src/mds1/analysis/sequence_similarity/targets_vs_targets/output
 src/mds1/external
+Miniforge3-Linux-x86_64.sh
+src/mds1/reprediction/output
